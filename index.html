@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="id" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SI-META - Metrologi Lampung Selatan</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary-gov: #0a3d62;
+            --secondary-gov: #3c6382;
+            --bg-light: #f8f9fa;
+            --bottom-nav-height: 65px;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-light);
+            padding-bottom: calc(var(--bottom-nav-height) + 20px);
+            user-select: none;
+        }
+
+        [data-bs-theme="dark"] {
+            --bg-light: #121212;
+        }
+
+        /* Loading Screen */
+        #loading-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--primary-gov);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            transition: opacity 0.5s ease;
+        }
+
+        /* App Header */
+        .app-header {
+            background-color: var(--primary-gov);
+            color: white;
+            padding: 15px;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        /* Card Custom */
+        .card-custom {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+        .card-custom:active {
+            transform: scale(0.98);
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            height: var(--bottom-nav-height);
+            background-color: var(--bs-body-bg);
+            box-shadow: 0 -4px 10px rgba(0,0,0,0.1);
+            z-index: 1030;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid rgba(0,0,0,0.05);
+        }
+        .bottom-nav-item {
+            text-align: center;
+            color: #8a8a8a;
+            text-decoration: none;
+            font-size: 11px;
+            flex: 1;
+        }
+        .bottom-nav-item.active {
+            color: var(--primary-gov);
+            font-weight: 600;
+        }
+        .bottom-nav-item i {
+            font-size: 20px;
+            display: block;
+        }
+
+        /* View Section Handling */
+        .app-view {
+            display: none;
+        }
+        .app-view.active {
+            display: block;
+        }
+
+        /* Notification Badge */
+        .badge-notify {
+            position: absolute;
+            top: -5px; right: -5px;
+            border-radius: 50%;
+            background: red;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOADING SCREEN -->
+    <div id="loading-screen">
+        <i class="bi bi-shield-check display-1 mb-3"></i>
+        <h3 class="fw-bold">SI-META</h3>
+        <p class="small text-white-50">Kabupaten Lampung Selatan</p>
+        <div class="spinner-border text-light mt-3" role="status"></div>
+    </div>
+
+    <!-- AUDIO ALARM ELEMENT -->
+    <audio id="alarm-audio" loop>
+        <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-500.wav" type="audio/wav">
+    </audio>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;">
+        <div id="app-toast" class="toast align-items-center text-white bg-dark border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body" id="toast-message"></div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP WRAPPER -->
+    <div id="app-content">
+        
+        <!-- HEADER -->
+        <header class="app-header mb-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="fw-bold mb-0">SI-META</h5>
+                    <small class="text-white-50">Disdagperin Lampung Selatan</small>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <button class="btn btn-sm text-white position-relative" onclick="switchView('notifications')">
+                        <i class="bi bi-bell fs-4"></i>
+                        <span class="badge badge-notify" id="noti-count-badge">0</span>
+                    </button>
+                    <div class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center fw-bold" style="width: 35px; height: 35px;">M</div>
+                </div>
+            </div>
+            <!-- Global Quick Search -->
+            <div class="input-group input-group-sm mt-3 bg-white rounded-pill p-1">
+                <span class="input-group-text bg-transparent border-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="global-search" class="form-control border-0 bg-transparent" placeholder="Cari cepat arsip, jadwal, petugas..." onkeyup="handleGlobalSearch()">
+            </div>
+        </header>
+
+        <!-- GLOBAL SEARCH RESULTS CONTAINER -->
+        <div id="search-results-pane" class="container d-none mb-3">
+            <div class="card card-custom p-3 bg-warning-subtle">
+                <div class="d-flex justify-content-between mb-2">
+                    <h6 class="fw-bold m-0"><i class="bi bi-search me-2"></i>Hasil Pencarian Global</h6>
+                    <button class="btn-close btn-sm" onclick="clearGlobalSearch()"></button>
+                </div>
+                <div id="search-results-list" class="list-group list-group-flush"></div>
+            </div>
+        </div>
+
+        <!-- VIEW: DASHBOARD -->
+        <div id="view-dashboard" class="app-view container active">
+            <!-- Ringkasan Ringkas -->
+            <div class="row g-3 text-center mb-4">
+                <div class="col-6">
+                    <div class="card card-custom p-3 bg-primary text-white" onclick="switchView('arsip')">
+                        <i class="bi bi-archive-fill fs-2"></i>
+                        <h3 class="fw-bold m-0" id="dash-total-arsip">0</h3>
+                        <small class="text-white-50">Total Arsip</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="card card-custom p-3 bg-success text-white" onclick="switchView('jadwal')">
+                        <i class="bi bi-calendar-event-fill fs-2"></i>
+                        <h3 class="fw-bold m-0" id="dash-jadwal-hari-ini">0</h3>
+                        <small class="text-white-50">Jadwal Hari Ini</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chart / Grafik Visualisasi -->
+            <div class="card card-custom p-3 mb-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-bar-chart-line-fill me-2 text-primary"></i>Statistik Aktivitas</h6>
+                <canvas id="dashboardChart" style="max-height: 200px;"></canvas>
+            </div>
+
+            <!-- Arsip Terbaru -->
+            <h6 class="fw-bold mb-2 px-1">Arsip Terbaru</h6>
+            <div id="recent-arsip-list" class="mb-4"></div>
+        </div>
+
+        <!-- VIEW: ARSIP -->
+        <div id="view-arsip" class="app-view container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold m-0">Arsip Digital</h5>
+                <button class="btn btn-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalArsip" onclick="clearArsipForm()">
+                    <i class="bi bi-plus-lg me-1"></i>Tambah
+                </button>
+            </div>
+            
+            <!-- Filter Kategori Arsip -->
+            <div class="d-flex gap-2 overflow-x-auto pb-2 mb-3" id="arsip-category-filter"></div>
+            <div id="arsip-list" class="d-flex flex-column gap-2"></div>
+        </div>
+
+        <!-- VIEW: JADWAL -->
+        <div id="view-jadwal" class="app-view container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold m-0">Jadwal Metrologi</h5>
+                <button class="btn btn-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalJadwal" onclick="clearJadwalForm()">
+                    <i class="bi bi-plus-lg me-1"></i>Tambah
+                </button>
+            </div>
+
+            <!-- Navigasi Tampilan Kalender Filter -->
+            <div class="btn-group w-100 mb-3" role="group">
+                <button type="button" class="btn btn-outline-primary btn-sm active" onclick="filterJadwalTime('all', this)">Semua</button>
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="filterJadwalTime('hari', this)">Hari Ini</button>
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="filterJadwalTime('minggu', this)">Minggu Ini</button>
+            </div>
+
+            <div id="jadwal-list" class="d-flex flex-column gap-2"></div>
+        </div>
+
+        <!-- VIEW: LAPORAN -->
+        <div id="view-laporan" class="app-view container">
+            <h5 class="fw-bold mb-3">Modul Cetak Laporan Resmi</h5>
+            <div class="card card-custom p-3 mb-3">
+                <form id="form-laporan">
+                    <div class="mb-3">
+                        <label class="form-label font-monospace small fw-bold">JENIS LAPORAN</label>
+                        <select class="form-select" id="laporan-jenis" required>
+                            <option value="Arsip">Laporan Manajemen Arsip Digital</option>
+                            <option value="Jadwal">Laporan Jadwal & Agenda Pengawasan</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-monospace small fw-bold">PERIODE FILTER</label>
+                        <select class="form-select" id="laporan-filter" required>
+                            <option value="all">Semua Data</option>
+                            <option value="bulan">Bulan Ini</option>
+                            <option value="tahun">Tahun Ini</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label font-monospace small fw-bold">PENANDATANGAN (PETUGAS)</label>
+                        <select class="form-select" id="laporan-ttd" required></select>
+                    </div>
+                    <button type="button" class="btn btn-danger w-100" onclick="generatePDFReport()">
+                        <i class="bi bi-file-earmark-pdf-fill me-2"></i>Export & Download PDF Resmi
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- VIEW: CUSTOM MENU -->
+        <div id="view-custommenu" class="app-view container">
+            <h5 class="fw-bold mb-1">Manajemen Menu Kustom</h5>
+            <p class="text-muted small mb-3">Tambah atau kelola shortcut menu tambahan di Dashboard.</p>
+            <div class="card card-custom p-3 mb-3">
+                <h6>Tambah Menu Baru</h6>
+                <form id="form-custom-menu" class="row g-2">
+                    <div class="col-12">
+                        <input type="text" id="menu-name" class="form-control form-control-sm" placeholder="Nama Menu (Contoh: Surat Tugas)" required>
+                    </div>
+                    <div class="col-8">
+                        <select id="menu-icon" class="form-select form-select-sm">
+                            <option value="bi-file-text">Ikon Surat</option>
+                            <option value="bi-calendar-check">Ikon Agenda</option>
+                            <option value="bi-speedometer">Ikon Tera</option>
+                            <option value="bi-box-seam">Ikon Inventaris</option>
+                            <option value="bi-car-front">Ikon Mobil Dinas</option>
+                        </select>
+                    </div>
+                    <div class="col-4">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Simpan</button>
+                    </div>
+                </form>
+            </div>
+            <div class="list-group shadow-sm" id="custom-menu-list-management"></div>
+        </div>
+
+        <!-- VIEW: PROFIL PETUGAS -->
+        <div id="view-profil" class="app-view container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold m-0">Profil & Personel</h5>
+                <button class="btn btn-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalPetugas" onclick="clearPetugasForm()">
+                    <i class="bi bi-plus-lg me-1"></i>Tambah
+                </button>
+            </div>
+            <div id="petugas-list" class="row g-2"></div>
+        </div>
+
+        <!-- VIEW: NOTIFIKASI -->
+        <div id="view-notifications" class="app-view container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold m-0">Pusat Notifikasi & Alarm</h5>
+                <button class="btn btn-light btn-sm text-danger" onclick="clearAllNotifications()">Hapus Semua</button>
+            </div>
+            <div id="notification-pane-list" class="d-flex flex-column gap-2"></div>
+        </div>
+
+        <!-- VIEW: PENGATURAN -->
+        <div id="view-pengaturan" class="app-view container">
+            <h5 class="fw-bold mb-3">Pengaturan Aplikasi</h5>
+            
+            <div class="card card-custom p-3 mb-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="mb-0 fw-bold">Mode Tampilan Gelap</h6>
+                        <small class="text-muted">Ganti tema gelap atau terang</small>
+                    </div>
+                    <div class="form-check form-switch fs-4">
+                        <input class="form-check-input" type="checkbox" id="themeSwitch" onchange="toggleTheme()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card card-custom p-3 mb-3">
+                <h6 class="fw-bold mb-2">Pencadangan Data (JSON)</h6>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <button class="btn btn-success btn-sm w-100" onclick="exportBackupData()">
+                            <i class="bi bi-download me-1"></i>Backup Data
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <input type="file" id="importFile" class="d-none" onchange="importBackupData(event)">
+                        <button class="btn btn-warning btn-sm w-100" onclick="document.getElementById('importFile').click()">
+                            <i class="bi bi-upload me-1"></i>Import Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM NAVIGATION -->
+        <nav class="bottom-nav">
+            <a href="#" class="bottom-nav-item active" onclick="switchView('dashboard', this)">
+                <i class="bi bi-grid-1x2-fill"></i>Dashboard
+            </a>
+            <a href="#" class="bottom-nav-item" onclick="switchView('arsip', this)">
+                <i class="bi bi-archive"></i>Arsip
+            </a>
+            <a href="#" class="bottom-nav-item" onclick="switchView('jadwal', this)">
+                <i class="bi bi-calendar3"></i>Jadwal
+            </a>
+            <a href="#" class="bottom-nav-item" onclick="switchView('profil', this)">
+                <i class="bi bi-people"></i>Petugas
+            </a>
+            <a href="#" class="bottom-nav-item" onclick="switchView('pengaturan', this)">
+                <i class="bi bi-gear"></i>Opsi
+            </a>
+        </nav>
+    </div>
+
+    <!-- MODAL: DATA ARSIP -->
+    <div class="modal fade" id="modalArsip" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="form-arsip-data">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold" id="arsipModalTitle">Tambah Arsip Digital</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="arsip-id">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Nomor Arsip</label>
+                            <input type="text" id="arsip-no" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Nama / Judul Dokumen</label>
+                            <input type="text" id="arsip-nama" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Kategori Dokumen</label>
+                            <div class="input-group">
+                                <select id="arsip-kategori" class="form-select" required></select>
+                                <button class="btn btn-outline-secondary" type="button" onclick="promptAddCategory()"><i class="bi bi-plus"></i></button>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Tanggal Dokumen</label>
+                            <input type="date" id="arsip-tanggal" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Nama Petugas Pembuat</label>
+                            <select id="arsip-petugas" class="form-select" required></select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Keterangan Singkat</label>
+                            <textarea id="arsip-keterangan" class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Upload / Lampiran File Gambar</label>
+                            <input type="file" id="arsip-file" class="form-control" accept="image/*" onchange="encodeImageFile(this, 'arsip-file-base64')">
+                            <input type="hidden" id="arsip-file-base64">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan Data</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DATA JADWAL -->
+    <div class="modal fade" id="modalJadwal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="form-jadwal-data">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold" id="jadwalModalTitle">Tambah Agenda Kegiatan</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="jadwal-id">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Nama Kegiatan Metrologi</label>
+                            <input type="text" id="jadwal-kegiatan" class="form-control" placeholder="Contoh: Tera Ulang SPBU Kalianda" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Lokasi Pelaksanaan</label>
+                            <input type="text" id="jadwal-lokasi" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Petugas Pelaksana</label>
+                            <select id="jadwal-petugas" class="form-select" required></select>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Tanggal</label>
+                                <input type="date" id="jadwal-tanggal" class="form-control" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Waktu Mulai</label>
+                                <input type="time" id="jadwal-jam" class="form-control" required>
+                            </div>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Prioritas Urgensi</label>
+                                <select id="jadwal-prioritas" class="form-select" required>
+                                    <option value="Tinggi">🔴 Tinggi</option>
+                                    <option value="Sedang">🟡 Sedang</option>
+                                    <option value="Rendah">🟢 Rendah</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Set Timer Alarm</label>
+                                <select id="jadwal-pengingat" class="form-select" required>
+                                    <option value="0">Tepat Waktu</option>
+                                    <option value="30">30 Menit Sebelum</option>
+                                    <option value="60">1 Jam Sebelum</option>
+                                    <option value="1440">1 Hari Sebelum</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Deskripsi Tambahan</label>
+                            <textarea id="jadwal-deskripsi" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan Agenda</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: PROFIL PETUGAS -->
+    <div class="modal fade" id="modalPetugas" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="form-petugas-data">
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold" id="petugasModalTitle">Tambah Profil Personel</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <input type="hidden" id="petugas-id">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Nama Lengkap</label>
+                            <input type="text" id="petugas-nama" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">NIP / No. Registrasi</label>
+                            <input type="text" id="petugas-nip" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Jabatan Resmi</label>
+                            <input type="text" id="petugas-jabatan" class="form-control" placeholder="Contoh: Peneraju Metrologi Ahli" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Unit Kerja</label>
+                            <input type="text" id="petugas-unit" class="form-control" value="Metrologi Disdagperin Lampung Selatan" required>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Nomor HP / WA</label>
+                                <input type="tel" id="petugas-hp" class="form-control" required>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-bold">Email</label>
+                                <input type="email" id="petugas-email" class="form-control" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Simpan Profil</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: PREVIEW DOKUMEN -->
+    <div class="modal fade" id="modalPreview" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold">Lampiran Dokumen</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center">
+                    <img id="preview-img-element" src="" class="img-fluid rounded" alt="Lampiran Kosong">
+                    <p class="text-muted mt-2 small" id="preview-img-text"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALARM POPUP -->
+    <div class="modal fade" id="modalAlarmAlert" data-bs-backdrop="static" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content bg-danger text-white text-center">
+                <div class="modal-body p-4">
+                    <i class="bi bi-alarm-fill display-1"></i>
+                    <h4 class="fw-bold mt-3">ALARM JADWAL</h4>
+                    <p id="alarm-alert-kegiatan" class="fw-bold m-0 fs-5"></p>
+                    <p id="alarm-alert-lokasi" class="small text-white-50"></p>
+                    <button type="button" class="btn btn-light text-danger fw-bold w-100 mt-3" onclick="stopCurrentAlarm()">Matikan Pengingat</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jsPDF Core -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- jsPDF AutoTable Plugin (Untuk Merapikan Struktur Tabel) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        // Global LocalStorage Entities
+        let database = {
+            arsip: JSON.parse(localStorage.getItem('sm_arsip')) || [],
+            jadwal: JSON.parse(localStorage.getItem('sm_jadwal')) || [],
+            petugas: JSON.parse(localStorage.getItem('sm_petugas')) || [],
+            kategori: JSON.parse(localStorage.getItem('sm_kategori')) || ["Surat Masuk", "Surat Keluar", "Tera", "Tera Ulang", "Pengawasan"],
+            customMenu: JSON.parse(localStorage.getItem('sm_menu')) || [],
+            notifikasi: JSON.parse(localStorage.getItem('sm_notifikasi')) || []
+        };
+
+        let activeFilterKategori = 'all';
+        let activeFilterJadwalTime = 'all';
+        let dashboardChartInstance = null;
+        let alarmCheckerInterval = null;
+
+        // Init Lifecycle
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                document.getElementById('loading-screen').style.opacity = '0';
+                setTimeout(() => document.getElementById('loading-screen').style.display = 'none', 500);
+            }, 800);
+
+            initCoreDataDefaults();
+            setupDynamicDashboardMenu();
+            renderAllModules();
+            startAlarmSystemEngine();
+        });
+
+        function initCoreDataDefaults() {
+            if(database.petugas.length === 0) {
+                database.petugas.push({id: "p1", nama: "Budi Santoso, S.T.", nip: "198503122010011002", jabatan: "Peneraju Metrologi Ahli", unit: "Metrologi Disdagperin Lamsel", hp: "08123456789", email: "budi@lamsel.go.id"});
+                saveData('petugas');
+            }
+        }
+
+        function saveData(key) {
+            localStorage.setItem('sm_' + key, JSON.stringify(database[key]));
+        }
+
+        // Routing System (SPA)
+        function switchView(viewId, element = null) {
+            document.querySelectorAll('.app-view').forEach(view => view.classList.remove('active'));
+            document.getElementById('view-' + viewId).classList.add('active');
+
+            if(element) {
+                document.querySelectorAll('.bottom-nav-item').forEach(item => item.classList.remove('active'));
+                element.classList.add('active');
+            }
+            renderAllModules();
+        }
+
+        // Core UI Renderer Engine
+        function renderAllModules() {
+            populateSelectOptions();
+            renderDashboardStats();
+            renderArsipList();
+            renderJadwalList();
+            renderPetugasList();
+            renderNotificationList();
+            renderCustomMenuManagement();
+        }
+
+        function populateSelectOptions() {
+            const kSelect = document.getElementById('arsip-kategori');
+            kSelect.innerHTML = '';
+            database.kategori.forEach(k => kSelect.innerHTML += `<option value="${k}">${k}</option>`);
+
+            const pArsip = document.getElementById('arsip-petugas');
+            const pJadwal = document.getElementById('jadwal-petugas');
+            const pLaporan = document.getElementById('laporan-ttd');
+            
+            [pArsip, pJadwal, pLaporan].forEach(sel => {
+                if(sel) {
+                    sel.innerHTML = '';
+                    database.petugas.forEach(p => sel.innerHTML += `<option value="${p.nama}">${p.nama} (NIP. ${p.nip})</option>`);
+                }
+            });
+        }
+
+        // Custom Dynamic Menus & Shortcuts
+        function setupDynamicDashboardMenu() {
+            const existingCustom = document.getElementById('custom-shortcuts-row');
+            if(existingCustom) existingCustom.remove();
+
+            let menuHtml = `<div class="row g-3 text-center mb-4" id="custom-shortcuts-row">`;
+            menuHtml += `
+                <div class="col-4" onclick="switchView('custommenu')">
+                    <div class="card card-custom p-2 bg-white text-dark">
+                        <i class="bi bi-sliders fs-3 text-warning"></i>
+                        <span class="small d-block text-truncate mt-1">Ubah Menu</span>
+                    </div>
+                </div>
+                <div class="col-4" onclick="switchView('laporan')">
+                    <div class="card card-custom p-2 bg-white text-dark">
+                        <i class="bi bi-file-earmark-pdf fs-3 text-danger"></i>
+                        <span class="small d-block text-truncate mt-1">Cetak PDF</span>
+                    </div>
+                </div>
+            `;
+
+            database.customMenu.forEach(m => {
+                menuHtml += `
+                    <div class="col-4" onclick="showToast('Menu ${m.name} Berhasil Diakses!')">
+                        <div class="card card-custom p-2 bg-white text-dark">
+                            <i class="bi ${m.icon} fs-3 text-primary"></i>
+                            <span class="small d-block text-truncate mt-1">${m.name}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            menuHtml += `</div>`;
+            document.getElementById('view-dashboard').insertAdjacentHTML('afterbegin', menuHtml);
+        }
+
+        // Dashboard Module Engine
+        function renderDashboardStats() {
+            document.getElementById('dash-total-arsip').innerText = database.arsip.length;
+            
+            const todayStr = new Date().toISOString().split('T')[0];
+            const agendaHariIni = database.jadwal.filter(j => j.tanggal === todayStr).length;
+            document.getElementById('dash-jadwal-hari-ini').innerText = agendaHariIni;
+
+            const recentPane = document.getElementById('recent-arsip-list');
+            recentPane.innerHTML = '';
+            database.arsip.slice(-3).reverse().forEach(a => {
+                recentPane.innerHTML += `
+                    <div class="card card-custom p-3 mb-2 bg-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">${a.nama}</h6>
+                                <small class="text-muted text-uppercase font-monospace" style="font-size:10px;">${a.kategori} | No: ${a.no}</small>
+                            </div>
+                            <span class="badge bg-secondary-subtle text-secondary font-monospace">${a.tanggal}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const ctx = document.getElementById('dashboardChart');
+            if(ctx) {
+                if(dashboardChartInstance) dashboardChartInstance.destroy();
+                dashboardChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: ['Arsip', 'Jadwal', 'Petugas', 'Notif'],
+                        datasets: [{
+                            label: 'Jumlah Entitas',
+                            data: [database.arsip.length, database.jadwal.length, database.petugas.length, database.notifikasi.length],
+                            backgroundColor: 'rgba(10, 61, 98, 0.2)',
+                            borderColor: '#0a3d62',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true
+                        }]
+                    },
+                    options: { responsive: true, plugins: { legend: { display: false } } }
+                });
+            }
+        }
+
+        // Modul Arsip Digital Engine
+        function renderArsipList() {
+            const catFilterPane = document.getElementById('arsip-category-filter');
+            catFilterPane.innerHTML = `<button class="btn btn-sm rounded-pill px-3 ${activeFilterKategori === 'all' ? 'btn-primary' : 'btn-light'}" onclick="filterKategoriArsip('all')">Semua</button>`;
+            database.kategori.forEach(k => {
+                catFilterPane.innerHTML += `<button class="btn btn-sm rounded-pill px-3 text-nowrap ${activeFilterKategori === k ? 'btn-primary' : 'btn-light'}" onclick="filterKategoriArsip('${k}')">${k}</button>`;
+            });
+
+            const listPane = document.getElementById('arsip-list');
+            listPane.innerHTML = '';
+
+            const filteredData = activeFilterKategori === 'all' ? database.arsip : database.arsip.filter(a => a.kategori === activeFilterKategori);
+
+            if(filteredData.length === 0) {
+                listPane.innerHTML = `<div class="text-center text-muted p-4 small">Belum ada dokumen arsip digital.</div>`;
+                return;
+            }
+
+            filteredData.forEach(a => {
+                listPane.innerHTML += `
+                    <div class="card card-custom p-3 bg-white">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div style="max-width: 75%;">
+                                <h6 class="fw-bold mb-1 text-primary text-truncate">${a.nama}</h6>
+                                <p class="mb-1 text-muted small">No: <span class="font-monospace">${a.no}</span></p>
+                                <small class="d-block text-secondary text-truncate"><i class="bi bi-person me-1"></i>${a.petugas}</small>
+                                <small class="text-muted d-block font-monospace mt-1"><i class="bi bi-calendar-event me-1"></i>${a.tanggal}</small>
+                            </div>
+                            <div class="d-flex flex-column gap-1 align-items-end">
+                                <span class="badge bg-primary-subtle text-primary mb-2">${a.kategori}</span>
+                                <div class="btn-group btn-group-sm">
+                                    ${a.file ? `<button class="btn btn-light text-success" onclick="previewImage('${a.file}', '${a.nama}')"><i class="bi bi-eye"></i></button>` : ''}
+                                    <button class="btn btn-light text-warning" onclick="editArsip('${a.id}')"><i class="bi bi-pencil"></i></button>
+                                    <button class="btn btn-light text-danger" onclick="deleteArsip('${a.id}')"><i class="bi bi-trash3"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function clearArsipForm() {
+            document.getElementById('form-arsip-data').reset();
+            document.getElementById('arsip-id').value = '';
+            document.getElementById('arsip-file-base64').value = '';
+            document.getElementById('arsipModalTitle').innerText = "Tambah Arsip Digital";
+        }
+
+        document.getElementById('form-arsip-data').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('arsip-id').value;
+            const no = document.getElementById('arsip-no').value;
+            const nama = document.getElementById('arsip-nama').value;
+            const kategori = document.getElementById('arsip-kategori').value;
+            const tanggal = document.getElementById('arsip-tanggal').value;
+            const petugas = document.getElementById('arsip-petugas').value;
+            const keterangan = document.getElementById('arsip-keterangan').value;
+            const file = document.getElementById('arsip-file-base64').value;
+
+            if(id) {
+                const index = database.arsip.findIndex(a => a.id === id);
+                database.arsip[index] = { id, no, nama, kategori, tanggal, petugas, keterangan, file: file || database.arsip[index].file };
+                showToast("Arsip digital diperbarui.");
+            } else {
+                database.arsip.push({ id: 'arsip_' + Date.now(), no, nama, kategori, tanggal, petugas, keterangan, file });
+                showToast("Arsip digital berhasil diarsipkan.");
+            }
+
+            saveData('arsip');
+            bootstrap.Modal.getInstance(document.getElementById('modalArsip')).hide();
+            renderAllModules();
+        });
+
+        function editArsip(id) {
+            const a = database.arsip.find(item => item.id === id);
+            if(a) {
+                document.getElementById('arsip-id').value = a.id;
+                document.getElementById('arsip-no').value = a.no;
+                document.getElementById('arsip-nama').value = a.nama;
+                document.getElementById('arsip-kategori').value = a.kategori;
+                document.getElementById('arsip-tanggal').value = a.tanggal;
+                document.getElementById('arsip-petugas').value = a.petugas;
+                document.getElementById('arsip-keterangan').value = a.keterangan;
+                document.getElementById('arsipModalTitle').innerText = "Edit Arsip Digital";
+                new bootstrap.Modal(document.getElementById('modalArsip')).show();
+            }
+        }
+
+        function deleteArsip(id) {
+            if(confirm("Apakah Anda yakin ingin menghapus arsip digital resmi ini?")) {
+                database.arsip = database.arsip.filter(a => a.id !== id);
+                saveData('arsip');
+                renderAllModules();
+                showToast("Arsip berhasil dihapus.");
+            }
+        }
+
+        function filterKategoriArsip(kat) {
+            activeFilterKategori = kat;
+            renderArsipList();
+        }
+
+        function promptAddCategory() {
+            const newCat = prompt("Masukkan nama kategori arsip baru:");
+            if(newCat) {
+                database.kategori.push(newCat);
+                saveData('kategori');
+                populateSelectOptions();
+                renderArsipList();
+            }
+        }
+
+        // Modul Jadwal Kegiatan Metrologi Engine
+        function renderJadwalList() {
+            const listPane = document.getElementById('jadwal-list');
+            listPane.innerHTML = '';
+
+            let filtered = database.jadwal;
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            if(activeFilterJadwalTime === 'hari') {
+                filtered = database.jadwal.filter(j => j.tanggal === todayStr);
+            } else if(activeFilterJadwalTime === 'minggu') {
+                filtered = database.jadwal.filter(j => {
+                    const diffTime = Math.abs(new Date(j.tanggal) - new Date(todayStr));
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    return diffDays <= 7;
+                });
+            }
+
+            if(filtered.length === 0) {
+                listPane.innerHTML = `<div class="text-center text-muted p-4 small">Tidak ada jadwal kegiatan saat ini.</div>`;
+                return;
+            }
+
+            filtered.sort((a,b) => new Date(a.tanggal + 'T' + a.jam) - new Date(b.tanggal + 'T' + b.jam));
+
+            filtered.forEach(j => {
+                let pBadge = 'bg-success';
+                if(j.prioritas === 'Tinggi') pBadge = 'bg-danger';
+                if(j.prioritas === 'Sedang') pBadge = 'bg-warning text-dark';
+
+                listPane.innerHTML += `
+                    <div class="card card-custom p-3 bg-white border-start border-4 ${j.prioritas === 'Tinggi' ? 'border-danger' : j.prioritas === 'Sedang' ? 'border-warning' : 'border-success'}">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div style="max-width: 75%;">
+                                <span class="badge ${pBadge} mb-2" style="font-size:9px;">Prioritas: ${j.prioritas}</span>
+                                <h6 class="fw-bold mb-1 text-dark">${j.kegiatan}</h6>
+                                <p class="mb-1 text-muted small"><i class="bi bi-geo-alt-fill text-danger me-1"></i>${j.lokasi}</p>
+                                <small class="d-block text-secondary text-truncate"><i class="bi bi-person-workspace me-1"></i>${j.petugas}</small>
+                                <span class="badge bg-light text-dark font-monospace border mt-2"><i class="bi bi-clock me-1 text-primary"></i>${j.tanggal} / ${j.jam}</span>
+                            </div>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-light text-warning" onclick="editJadwal('${j.id}')"><i class="bi bi-pencil"></i></button>
+                                <button class="btn btn-light text-danger" onclick="deleteJadwal('${j.id}')"><i class="bi bi-trash3"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function clearJadwalForm() {
+            document.getElementById('form-jadwal-data').reset();
+            document.getElementById('jadwal-id').value = '';
+            document.getElementById('jadwalModalTitle').innerText = "Tambah Agenda Kegiatan";
+        }
+
+        document.getElementById('form-jadwal-data').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('jadwal-id').value;
+            const kegiatan = document.getElementById('jadwal-kegiatan').value;
+            const lokasi = document.getElementById('jadwal-lokasi').value;
+            const petugas = document.getElementById('jadwal-petugas').value;
+            const tanggal = document.getElementById('jadwal-tanggal').value;
+            const jam = document.getElementById('jadwal-jam').value;
+            const prioritas = document.getElementById('jadwal-prioritas').value;
+            const pengingat = document.getElementById('jadwal-pengingat').value;
+            const deskripsi = document.getElementById('jadwal-deskripsi').value;
+
+            if(id) {
+                const index = database.jadwal.findIndex(j => j.id === id);
+                database.jadwal[index] = { id, kegiatan, lokasi, petugas, tanggal, jam, prioritas, pengingat, deskripsi, alarmTriggered: false };
+                showToast("Agenda jadwal diperbarui.");
+            } else {
+                database.jadwal.push({ id: 'jadwal_' + Date.now(), kegiatan, lokasi, petugas, tanggal, jam, prioritas, pengingat, deskripsi, alarmTriggered: false });
+                showToast("Agenda jadwal berhasil disimpan.");
+            }
+
+            saveData('jadwal');
+            bootstrap.Modal.getInstance(document.getElementById('modalJadwal')).hide();
+            renderAllModules();
+        });
+
+        function editJadwal(id) {
+            const j = database.jadwal.find(item => item.id === id);
+            if(j) {
+                document.getElementById('jadwal-id').value = j.id;
+                document.getElementById('jadwal-kegiatan').value = j.kegiatan;
+                document.getElementById('jadwal-lokasi').value = j.lokasi;
+                document.getElementById('jadwal-petugas').value = j.petugas;
+                document.getElementById('jadwal-tanggal').value = j.tanggal;
+                document.getElementById('jadwal-jam').value = j.jam;
+                document.getElementById('jadwal-prioritas').value = j.prioritas;
+                document.getElementById('jadwal-pengingat').value = j.pengingat;
+                document.getElementById('jadwal-deskripsi').value = j.deskripsi;
+                document.getElementById('jadwalModalTitle').innerText = "Edit Agenda Kegiatan";
+                new bootstrap.Modal(document.getElementById('modalJadwal')).show();
+            }
+        }
+
+        function deleteJadwal(id) {
+            if(confirm("Apakah Anda yakin menghapus agenda metrologi ini?")) {
+                database.jadwal = database.jadwal.filter(j => j.id !== id);
+                saveData('jadwal');
+                renderAllModules();
+                showToast("Jadwal dihapus.");
+            }
+        }
+
+        function filterJadwalTime(type, btn) {
+            activeFilterJadwalTime = type;
+            btn.parentNode.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderJadwalList();
+        }
+
+        // Modul Profil Personel Engine
+        function renderPetugasList() {
+            const pane = document.getElementById('petugas-list');
+            pane.innerHTML = '';
+
+            database.petugas.forEach(p => {
+                pane.innerHTML += `
+                    <div class="col-12">
+                        <div class="card card-custom p-3 bg-white">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold fs-4 shadow-sm" style="width:50px; height:50px;">
+                                    ${p.nama.charAt(0)}
+                                </div>
+                                <div class="flex-grow-1" style="max-width: 65%;">
+                                    <h6 class="fw-bold text-dark mb-0 text-truncate">${p.nama}</h6>
+                                    <small class="text-muted font-monospace d-block text-truncate">NIP. ${p.nip}</small>
+                                    <small class="badge bg-secondary-subtle text-secondary text-truncate d-inline-block max-width-100">${p.jabatan}</small>
+                                </div>
+                                <div class="btn-group btn-group-sm flex-shrink-0">
+                                    <button class="btn btn-light text-warning" onclick="editPetugas('${p.id}')"><i class="bi bi-pencil"></i></button>
+                                    <button class="btn btn-light text-danger" onclick="deletePetugas('${p.id}')"><i class="bi bi-trash3"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function clearPetugasForm() {
+            document.getElementById('form-petugas-data').reset();
+            document.getElementById('petugas-id').value = '';
+            document.getElementById('petugasModalTitle').innerText = "Tambah Profil Personel";
+        }
+
+        document.getElementById('form-petugas-data').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('petugas-id').value;
+            const nama = document.getElementById('petugas-nama').value;
+            const nip = document.getElementById('petugas-nip').value;
+            const jabatan = document.getElementById('petugas-jabatan').value;
+            const unit = document.getElementById('petugas-unit').value;
+            const hp = document.getElementById('petugas-hp').value;
+            const email = document.getElementById('petugas-email').value;
+
+            if(id) {
+                const index = database.petugas.findIndex(p => p.id === id);
+                database.petugas[index] = { id, nama, nip, jabatan, unit, hp, email };
+                showToast("Profil personel diperbarui.");
+            } else {
+                database.petugas.push({ id: 'petugas_' + Date.now(), nama, nip, jabatan, unit, hp, email });
+                showToast("Personel metrologi ditambahkan.");
+            }
+
+            saveData('petugas');
+            bootstrap.Modal.getInstance(document.getElementById('modalPetugas')).hide();
+            renderAllModules();
+        });
+
+        function editPetugas(id) {
+            const p = database.petugas.find(item => item.id === id);
+            if(p) {
+                document.getElementById('petugas-id').value = p.id;
+                document.getElementById('petugas-nama').value = p.nama;
+                document.getElementById('petugas-nip').value = p.nip;
+                document.getElementById('petugas-jabatan').value = p.jabatan;
+                document.getElementById('petugas-unit').value = p.unit;
+                document.getElementById('petugas-hp').value = p.hp;
+                document.getElementById('petugas-email').value = p.email;
+                document.getElementById('petugasModalTitle').innerText = "Edit Profil Personel";
+                new bootstrap.Modal(document.getElementById('modalPetugas')).show();
+            }
+        }
+
+        function deletePetugas(id) {
+            if(confirm("Apakah anda yakin menghapus data personel metrologi ini?")) {
+                database.petugas = database.petugas.filter(p => p.id !== id);
+                saveData('petugas');
+                renderAllModules();
+                showToast("Petugas dihapus.");
+            }
+        }
+
+        // Custom Menu Module
+        document.getElementById('form-custom-menu').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const name = document.getElementById('menu-name').value;
+            const icon = document.getElementById('menu-icon').value;
+            
+            database.customMenu.push({ id: 'menu_' + Date.now(), name, icon });
+            saveData('customMenu');
+            document.getElementById('form-custom-menu').reset();
+            setupDynamicDashboardMenu();
+            renderCustomMenuManagement();
+            showToast("Menu Kustom baru berhasil ditambahkan.");
+        });
+
+        function renderCustomMenuManagement() {
+            const list = document.getElementById('custom-menu-list-management');
+            list.innerHTML = '';
+            if(database.customMenu.length === 0) {
+                list.innerHTML = '<div class="text-center text-muted p-3 small">Tidak ada menu tambahan buatan.</div>';
+                return;
+            }
+            database.customMenu.forEach(m => {
+                list.innerHTML += `
+                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                        <div><i class="bi ${m.icon} me-2 text-primary"></i>${m.name}</div>
+                        <button class="btn btn-sm btn-link text-danger p-0" onclick="deleteCustomMenu('${m.id}')"><i class="bi bi-trash3"></i></button>
+                    </div>
+                `;
+            });
+        }
+
+        function deleteCustomMenu(id) {
+            database.customMenu = database.customMenu.filter(m => m.id !== id);
+            saveData('customMenu');
+            setupDynamicDashboardMenu();
+            renderCustomMenuManagement();
+            showToast("Menu Kustom dihapus.");
+        }
+
+        // Realtime Background Alarm System
+        function startAlarmSystemEngine() {
+            if(alarmCheckerInterval) clearInterval(alarmCheckerInterval);
+            
+            alarmCheckerInterval = setInterval(() => {
+                const sekarang = new Date();
+                let badgeCount = 0;
+
+                database.jadwal.forEach(j => {
+                    const targetWaktu = new Date(j.tanggal + 'T' + j.jam);
+                    const selisihMenit = (targetWaktu - sekarang) / (1000 * 60);
+
+                    if(selisihMenit > 0 && selisihMenit <= parseInt(j.pengingat) && !j.alarmTriggered) {
+                        j.alarmTriggered = true;
+                        saveData('jadwal');
+                        triggerAlarmAktivasiPopup(j);
+                    }
+                    
+                    if(selisihMenit > -60 && selisihMenit <= 0) {
+                        badgeCount++;
+                    }
+                });
+
+                document.getElementById('noti-count-badge').innerText = badgeCount;
+            }, 10000);
+        }
+
+        function triggerAlarmAktivasiPopup(jadwalObj) {
+            document.getElementById('alarm-alert-kegiatan').innerText = jadwalObj.kegiatan;
+            document.getElementById('alarm-alert-lokasi').innerText = "Lokasi: " + jadwalObj.lokasi + " | Jam: " + jadwalObj.jam;
+            
+            const audio = document.getElementById('alarm-audio');
+            audio.play().catch(e => console.log("Interaksi diperlukan untuk audio alert."));
+
+            if (navigator.vibrate) navigator.vibrate([500, 300, 500]);
+
+            if (Notification.permission === "granted") {
+                new Notification("SI-META: ALARM JADWAL", { body: `Kegiatan: ${jadwalObj.kegiatan} akan dimulai.` });
+            } else if (Notification.permission !== "denied") {
+                Notification.requestPermission();
+            }
+
+            database.notifikasi.push({
+                id: 'notif_' + Date.now(),
+                title: "Pengingat: " + jadwalObj.kegiatan,
+                desc: `Dilaksanakan di ${jadwalObj.lokasi} pukul ${jadwalObj.jam}`,
+                time: new Date().toLocaleTimeString(),
+                prio: jadwalObj.prioritas
+            });
+            saveData('notifikasi');
+
+            new bootstrap.Modal(document.getElementById('modalAlarmAlert')).show();
+        }
+
+        function stopCurrentAlarm() {
+            document.getElementById('alarm-audio').pause();
+            document.getElementById('alarm-audio').currentTime = 0;
+            bootstrap.Modal.getInstance(document.getElementById('modalAlarmAlert')).hide();
+        }
+
+        function renderNotificationList() {
+            const pane = document.getElementById('notification-pane-list');
+            pane.innerHTML = '';
+            if(database.notifikasi.length === 0) {
+                pane.innerHTML = '<div class="text-center text-muted p-4 small">Kotak masuk notifikasi kosong.</div>';
+                return;
+            }
+            database.notifikasi.slice().reverse().forEach(n => {
+                let pColor = 'bg-success';
+                if(n.prio === 'Tinggi') pColor = 'bg-danger';
+                if(n.prio === 'Sedang') pColor = 'bg-warning';
+
+                pane.innerHTML += `
+                    <div class="card card-custom p-3 bg-white">
+                        <div class="d-flex gap-2">
+                            <span class="p-2 rounded-circle ${pColor} align-self-start mt-1"></span>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark small">${n.title}</h6>
+                                <p class="m-0 text-muted small">${n.desc}</p>
+                                <small class="text-muted font-monospace" style="font-size:10px;">${n.time}</small>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function clearAllNotifications() {
+            database.notifikasi = [];
+            saveData('notifikasi');
+            renderNotificationList();
+            showToast("Semua riwayat notifikasi dikosongkan.");
+        }
+
+        // Global Quick Search
+        function handleGlobalSearch() {
+            const query = document.getElementById('global-search').value.toLowerCase();
+            const pane = document.getElementById('search-results-pane');
+            const list = document.getElementById('search-results-list');
+            
+            if(query.length < 2) {
+                pane.classList.add('d-none');
+                return;
+            }
+
+            list.innerHTML = '';
+            let found = false;
+
+            database.arsip.forEach(a => {
+                if(a.nama.toLowerCase().includes(query) || a.no.toLowerCase().includes(query) || a.kategori.toLowerCase().includes(query)) {
+                    list.innerHTML += `<button class="list-group-item list-group-item-action text-start small" onclick="switchView('arsip')">📂 [Arsip] ${a.nama} (No: ${a.no})</button>`;
+                    found = true;
+                }
+            });
+
+            database.jadwal.forEach(j => {
+                if(j.kegiatan.toLowerCase().includes(query) || j.lokasi.toLowerCase().includes(query)) {
+                    list.innerHTML += `<button class="list-group-item list-group-item-action text-start small" onclick="switchView('jadwal')">📅 [Jadwal] ${j.kegiatan} - Loc: ${j.lokasi}</button>`;
+                    found = true;
+                }
+            });
+
+            if(found) pane.classList.remove('d-none');
+            else pane.classList.add('d-none');
+        }
+
+        function clearGlobalSearch() {
+            document.getElementById('global-search').value = '';
+            document.getElementById('search-results-pane').classList.add('d-none');
+        }
+
+        // EXPORT LAPORAN PDF DENGAN LAYOUT TABEL FORMAL RAPI & JELAS
+        function generatePDFReport() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4'); // Dokumen standar A4 (210mm x 297mm)
+            
+            const jenis = document.getElementById('laporan-jenis').value;
+            const ttdNama = document.getElementById('laporan-ttd').value;
+            const petugasObj = database.petugas.find(p => p.nama === ttdNama) || {nip: '-', jabatan: '-'};
+
+            // --- DEKORASI KOP SURAT RESMI (KEMENTERIAN / DINAS) ---
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(14);
+            doc.text("PEMERINTAH KABUPATEN LAMPUNG SELATAN", 105, 16, { align: "center" });
+            doc.text("DINAS PERDAGANGAN DAN PERINDUSTRIAN", 105, 22, { align: "center" });
+            doc.setFontSize(12);
+            doc.text("UPT METROLOGI LEGAL", 105, 28, { align: "center" });
+            
+            doc.setFont("helvetica", "italic");
+            doc.setFontSize(9);
+            doc.text("Jl. Sinar Metrologi No. 01, Kalianda, Kabupaten Lampung Selatan", 105, 33, { align: "center" });
+            
+            // Garis pembatas ganda Kop Surat (Double Line)
+            doc.setLineWidth(0.8);
+            doc.line(15, 36, 195, 36);
+            doc.setLineWidth(0.2);
+            doc.line(15, 37.5, 195, 37.5);
+
+            // --- JUDUL DOKUMEN LAPORAN ---
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(12);
+            doc.text("LAPORAN MANAJEMEN DATA " + jenis.toUpperCase(), 105, 48, { align: "center" });
+            
+            // Metadata Meta Info Laporan
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            doc.text(`Tanggal Cetak  : ${new Date().toLocaleDateString('id-ID')}`, 15, 57);
+            doc.text(`Status Berkas   : Dokumen Sistem Aktif (SI-META)`, 15, 62);
+
+            // --- GENERATE DATA MENGGUNAKAN PLUGIN AUTOTABLE ---
+            if (jenis === 'Arsip') {
+                const headers = [["No", "Nomor Arsip", "Nama Dokumen / Judul", "Kategori", "Tanggal Input"]];
+                const rows = database.arsip.map((a, index) => [
+                    index + 1,
+                    a.no,
+                    a.nama,
+                    a.kategori,
+                    a.tanggal
+                ]);
+
+                doc.autoTable({
+                    head: headers,
+                    body: rows,
+                    startY: 67,
+                    theme: 'striped',
+                    headStyles: { fillColor: [10, 61, 98], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+                    styles: { fontSize: 9, cellPadding: 3, valign: 'middle' },
+                    columnStyles: {
+                        0: { halign: 'center', cellWidth: 10 },
+                        1: { cellWidth: 35 },
+                        2: { cellWidth: 65 },
+                        3: { halign: 'center', cellWidth: 35 },
+                        4: { halign: 'center', cellWidth: 35 }
+                    }
+                });
+            } else {
+                // Konfigurasi Tabel Jadwal
+                const headers = [["No", "Nama Agenda Kegiatan", "Lokasi", "Petugas", "Waktu Pelaksanaan", "Prioritas"]];
+                const rows = database.jadwal.map((j, index) => [
+                    index + 1,
+                    j.kegiatan,
+                    j.lokasi,
+                    j.petugas,
+                    `${j.tanggal} / ${j.jam}`,
+                    j.prioritas
+                ]);
+
+                doc.autoTable({
+                    head: headers,
+                    body: rows,
+                    startY: 67,
+                    theme: 'striped',
+                    headStyles: { fillColor: [10, 61, 98], textColor: [255, 255, 255], fontStyle: 'bold', halign: 'center' },
+                    styles: { fontSize: 9, cellPadding: 3, valign: 'middle' },
+                    columnStyles: {
+                        0: { halign: 'center', cellWidth: 10 },
+                        1: { cellWidth: 55 },
+                        2: { cellWidth: 40 },
+                        3: { cellWidth: 35 },
+                        4: { halign: 'center', cellWidth: 25 },
+                        5: { halign: 'center', cellWidth: 15 }
+                    }
+                });
+            }
+
+            // --- TANDA TANGAN PEJABAT / PETUGAS (FOOTER DINAMIS) ---
+            // Mengambil posisi Y terakhir setelah tabel selesai dibuat agar tidak tumpang tindih
+            let posisiY = doc.lastAutoTable.finalY + 15;
+            
+            // Proteksi Page-Break: jika sisa halaman terlalu sedikit, pindah ke halaman baru
+            if (posisiY > 235) {
+                doc.addPage();
+                posisiY = 30;
+            }
+
+            doc.setFontSize(10);
+            doc.text("Kalianda, " + new Date().toLocaleDateString('id-ID'), 135, posisiY);
+            doc.text("Petugas Penanggung Jawab,", 135, posisiY + 5);
+            
+            // Baris Nama Terang & Garis Bawah NIP
+            doc.setFont("helvetica", "bold");
+            doc.text(ttdNama, 135, posisiY + 26);
+            doc.setLineWidth(0.3);
+            doc.line(135, posisiY + 27.5, 195, posisiY + 27.5);
+            
+            doc.setFont("helvetica", "normal");
+            doc.text("NIP. " + petugasObj.nip, 135, posisiY + 32);
+            doc.text(petugasObj.jabatan, 135, posisiY + 36);
+
+            // Simpan Dokumen dengan Nama Unik
+            doc.save(`Laporan_Resmi_SIMETA_${jenis}_${Date.now()}.pdf`);
+            showToast("Berkas PDF Resmi Berhasil Di-export.");
+        }
+
+        // Tools Utility
+        function encodeImageFile(element, targetInputId) {
+            const file = element.files[0];
+            const reader = new FileReader();
+            reader.onloadend = function() {
+                document.getElementById(targetInputId).value = reader.result;
+            }
+            if(file) reader.readAsDataURL(file);
+        }
+
+        function previewImage(base64Str, title) {
+            document.getElementById('preview-img-element').src = base64Str;
+            document.getElementById('preview-img-text').innerText = title;
+            new bootstrap.Modal(document.getElementById('modalPreview')).show();
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute('data-bs-theme');
+            const targetTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-bs-theme', targetTheme);
+        }
+
+        function showToast(msg) {
+            document.getElementById('toast-message').innerText = msg;
+            const toast = new bootstrap.Toast(document.getElementById('app-toast'));
+            toast.show();
+        }
+
+        function exportBackupData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(database));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `SIMETA_BACKUP_${Date.now()}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast("Backup file JSON berhasil diunduh.");
+        }
+
+        function importBackupData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if(importedData.arsip && importedData.jadwal) {
+                        database = importedData;
+                        saveData('arsip'); saveData('jadwal'); saveData('petugas'); saveData('kategori'); saveData('customMenu');
+                        renderAllModules();
+                        showToast("Data JSON Berhasil Dipulihkan.");
+                    } else {
+                        showToast("Format File JSON Backup Tidak Valid.");
+                    }
+                } catch (err) {
+                    showToast("Gagal memproses berkas backup.");
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
